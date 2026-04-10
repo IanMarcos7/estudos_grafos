@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grafos — Guia Interativo de Estudos</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600;8..60,700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #0d1117;
+  --bg-card: #161b22;
+  --bg-card-hover: #1c2333;
+  --bg-surface: #21262d;
+  --border: #30363d;
+  --border-accent: #f0883e33;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #656d76;
+  --accent: #f0883e;
+  --accent-glow: #f0883e44;
+  --accent2: #58a6ff;
+  --accent3: #3fb950;
+  --accent4: #bc8cff;
+  --accent5: #ff7b72;
+  --accent6: #79c0ff;
+  --node-color: #f0883e;
+  --edge-color: #58a6ff;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 1.7;
+  font-size: 16px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== BACKGROUND DOTS ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(circle, #ffffff06 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: rgba(13, 17, 23, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  z-index: 1000;
+  transition: var(--transition);
+}
+
+.navbar-brand {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.navbar-brand svg {
+  width: 28px;
+  height: 28px;
+}
+
+.navbar-links {
+  display: flex;
+  gap: 4px;
+  margin-left: 48px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navbar-links::-webkit-scrollbar { display: none; }
+
+.navbar-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: var(--transition);
+  letter-spacing: 0.01em;
+}
+
+.navbar-links a:hover,
+.navbar-links a.active {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.navbar-links a.active {
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  cursor: pointer;
+  margin-left: auto;
+  padding: 4px 8px;
+}
+
+/* ===== HERO ===== */
+.hero {
+  position: relative;
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 32px 80px;
+  overflow: hidden;
+}
+
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 6vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 20px;
+  letter-spacing: -0.02em;
+}
+
+.hero h1 span {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+  max-width: 540px;
+  margin: 0 auto 36px;
+  line-height: 1.8;
+}
+
+.hero-badges {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.badge.b1 { border-color: #f0883e44; color: var(--accent); }
+.badge.b2 { border-color: #58a6ff44; color: var(--accent2); }
+.badge.b3 { border-color: #3fb95044; color: var(--accent3); }
+.badge.b4 { border-color: #bc8cff44; color: var(--accent4); }
+
+/* ===== MAIN CONTENT ===== */
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px 120px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== PHASE HEADER ===== */
+.phase-header {
+  margin: 80px 0 40px;
+  padding: 32px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--bg-card), var(--bg-surface));
+  position: relative;
+  overflow: hidden;
+}
+
+.phase-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.phase-header.p1::before { background: linear-gradient(90deg, var(--accent), transparent); }
+.phase-header.p2::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+.phase-header.p3::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+.phase-header.p4::before { background: linear-gradient(90deg, var(--accent4), transparent); }
+
+.phase-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.phase-header.p1 .phase-label { color: var(--accent); }
+.phase-header.p2 .phase-label { color: var(--accent2); }
+.phase-header.p3 .phase-label { color: var(--accent3); }
+.phase-header.p4 .phase-label { color: var(--accent4); }
+
+.phase-header h2 {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.phase-header p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+/* ===== SECTION ===== */
+.section {
+  margin-bottom: 32px;
+}
+
+.section h3 {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section h3 .icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.section p, .section li {
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+}
+
+.section ul, .section ol {
+  padding-left: 20px;
+}
+
+.section strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ===== CARD ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  transition: var(--transition);
+}
+
+.card:hover {
+  border-color: #ffffff15;
+  background: var(--bg-card-hover);
+}
+
+.card h4 {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text-primary);
+}
+
+.card p {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.75;
+}
+
+/* ===== GRAPH TYPES GRID ===== */
+.types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.type-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: var(--transition);
+  cursor: default;
+}
+
+.type-card:hover {
+  transform: translateY(-2px);
+  border-color: #ffffff15;
+  box-shadow: var(--shadow);
+}
+
+.type-card .tc-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.type-card .tc-title .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.type-card p {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.type-card .tc-analogy {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-left: 3px solid;
+}
+
+/* ===== COLLAPSIBLE ===== */
+.collapsible {
+  margin-bottom: 16px;
+}
+
+.collapsible-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+  width: 100%;
+  text-align: left;
+  color: var(--text-primary);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.collapsible-header:hover {
+  background: var(--bg-card-hover);
+  border-color: #ffffff15;
+}
+
+.collapsible-header .arrow {
+  transition: transform 0.3s ease;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.collapsible.open .collapsible-header .arrow {
+  transform: rotate(90deg);
+}
+
+.collapsible.open .collapsible-header {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-color: transparent;
+}
+
+.collapsible-body {
+  display: none;
+  padding: 20px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  animation: slideDown 0.3s ease;
+}
+
+.collapsible.open .collapsible-body {
+  display: block;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== CODE ===== */
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+  margin: 16px 0;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  position: relative;
+}
+
+.code-block .kw { color: var(--accent5); }
+.code-block .fn { color: var(--accent4); }
+.code-block .str { color: var(--accent3); }
+.code-block .cm { color: var(--text-muted); font-style: italic; }
+.code-block .num { color: var(--accent6); }
+.code-block .op { color: var(--accent); }
+
+.code-label {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ===== SVG GRAPH VIS ===== */
+.graph-vis {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 20px 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.graph-vis svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.graph-vis .vis-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 10px;
+  font-style: italic;
+}
+
+.graph-vis .vis-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.vis-btn {
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.vis-btn:hover {
+  background: var(--accent);
+  color: var(--bg-deep);
+  border-color: var(--accent);
+}
+
+.vis-btn.active {
+  background: var(--accent);
+  color: var(--bg-deep);
+  border-color: var(--accent);
+}
+
+/* ===== TOOLTIP ===== */
+.tip {
+  position: relative;
+  border-bottom: 1px dashed var(--accent);
+  cursor: help;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.tip .tiptext {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.6;
+  width: max-content;
+  max-width: 280px;
+  z-index: 100;
+  transition: opacity 0.2s ease;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.tip .tiptext::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--border);
+}
+
+.tip:hover .tiptext {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* ===== TABLE ===== */
+.styled-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 0.88rem;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.styled-table thead th {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.styled-table tbody td {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.styled-table tbody tr:hover {
+  background: var(--bg-card-hover);
+}
+
+/* ===== QUIZ ===== */
+.quiz-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin: 20px 0;
+}
+
+.quiz-card .quiz-q {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.quiz-card .quiz-q .q-icon {
+  background: var(--accent-glow);
+  color: var(--accent);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-opt {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  background: transparent;
+  text-align: left;
+  font-family: var(--sans);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quiz-opt:hover:not(.answered) {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  color: var(--text-primary);
+}
+
+.quiz-opt.correct {
+  border-color: var(--accent3);
+  background: #3fb95015;
+  color: var(--accent3);
+}
+
+.quiz-opt.wrong {
+  border-color: var(--accent5);
+  background: #ff7b7215;
+  color: var(--accent5);
+}
+
+.quiz-opt .opt-letter {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.quiz-feedback {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  display: none;
+  line-height: 1.7;
+}
+
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct-fb { background: #3fb95012; color: var(--accent3); border: 1px solid #3fb95033; }
+.quiz-feedback.wrong-fb { background: #ff7b7212; color: var(--accent5); border: 1px solid #ff7b7233; }
+
+/* ===== HIGHLIGHT BOX ===== */
+.highlight-box {
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  margin: 20px 0;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.highlight-box.formula {
+  background: #58a6ff08;
+  border: 1px solid #58a6ff22;
+  border-left: 3px solid var(--accent2);
+}
+
+.highlight-box.warning {
+  background: #f0883e08;
+  border: 1px solid #f0883e22;
+  border-left: 3px solid var(--accent);
+}
+
+.highlight-box.tip-box {
+  background: #3fb95008;
+  border: 1px solid #3fb95022;
+  border-left: 3px solid var(--accent3);
+}
+
+.highlight-box .hb-title {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.highlight-box p, .highlight-box li {
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.highlight-box code {
+  font-family: var(--mono);
+  background: var(--bg-surface);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: var(--accent2);
+}
+
+/* ===== MATRIX VIS ===== */
+.matrix-display {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  margin: 20px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.matrix-table {
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.matrix-table th, .matrix-table td {
+  width: 40px;
+  height: 36px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+
+.matrix-table th {
+  background: var(--bg-surface);
+  color: var(--accent2);
+  font-weight: 600;
+}
+
+.matrix-table td {
+  color: var(--text-secondary);
+}
+
+.matrix-table td.has-edge {
+  color: var(--accent3);
+  font-weight: 600;
+  background: #3fb95010;
+}
+
+/* ===== ADJACENCY LIST VIS ===== */
+.adj-list {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  margin: 16px 0;
+}
+
+.adj-list .adj-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff08;
+}
+
+.adj-list .adj-vertex {
+  color: var(--accent);
+  font-weight: 600;
+  width: 24px;
+}
+
+.adj-list .adj-arrow {
+  color: var(--text-muted);
+}
+
+.adj-list .adj-neighbors span {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--bg-surface);
+  border-radius: 4px;
+  margin: 2px 3px;
+  color: var(--accent2);
+}
+
+/* ===== ALGO STEP DISPLAY ===== */
+.algo-steps {
+  margin: 20px 0;
+}
+
+.algo-step {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff06;
+  align-items: flex-start;
+  opacity: 0.4;
+  transition: var(--transition);
+}
+
+.algo-step.active {
+  opacity: 1;
+}
+
+.algo-step .step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.algo-step.active .step-num {
+  background: var(--accent);
+  color: var(--bg-deep);
+  border-color: var(--accent);
+}
+
+.algo-step .step-content {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.algo-step.active .step-content {
+  color: var(--text-primary);
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--border);
+  z-index: 999;
+}
+
+.progress-bar .progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+/* ===== FOOTER ===== */
+.footer {
+  text-align: center;
+  padding: 48px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-in {
+  opacity: 0;
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+
+/* SVG node pulse */
+@keyframes nodePulse {
+  0%, 100% { r: 16; }
+  50% { r: 19; }
+}
+
+.svg-node-highlight {
+  animation: nodePulse 1s ease infinite;
+}
+
+@keyframes edgeTrace {
+  from { stroke-dashoffset: 200; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .navbar-links { display: none; }
+  .navbar-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 64px;
+    left: 0;
+    right: 0;
+    background: rgba(13,17,23,0.97);
+    backdrop-filter: blur(16px);
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-toggle { display: block; }
+  .hero { min-height: 50vh; padding: 100px 20px 60px; }
+  .hero h1 { font-size: 2rem; }
+  .container { padding: 0 16px 80px; }
+  .matrix-display { gap: 16px; }
+  .types-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="6" cy="6" r="3" fill="#f0883e"/>
+      <circle cx="22" cy="6" r="3" fill="#58a6ff"/>
+      <circle cx="14" cy="22" r="3" fill="#3fb950"/>
+      <circle cx="6" cy="16" r="2.5" fill="#bc8cff"/>
+      <line x1="6" y1="6" x2="22" y2="6" stroke="#8b949e" stroke-width="1.2"/>
+      <line x1="22" y1="6" x2="14" y2="22" stroke="#8b949e" stroke-width="1.2"/>
+      <line x1="14" y1="22" x2="6" y2="6" stroke="#8b949e" stroke-width="1.2"/>
+      <line x1="6" y1="6" x2="6" y2="16" stroke="#8b949e" stroke-width="1.2"/>
+    </svg>
+    Teoria dos Grafos
+  </div>
+  <div class="navbar-links" id="navLinks">
+    <a href="#fase1" class="active">Fundamentos</a>
+    <a href="#fase2">Representação</a>
+    <a href="#fase3">Navegação</a>
+    <a href="#fase4">Otimização</a>
+  </div>
+  <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+</nav>
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <canvas class="hero-canvas" id="heroCanvas"></canvas>
+  <div class="hero-content">
+    <h1 class="animate-in">Guia Interativo de<br><span>Teoria dos Grafos</span></h1>
+    <p class="animate-in delay-1">De Königsberg ao Caixeiro Viajante — explore conceitos, visualize algoritmos e teste seus conhecimentos.</p>
+    <div class="hero-badges animate-in delay-2">
+      <span class="badge b1">◉ Fase 1 — Fundamentos</span>
+      <span class="badge b2">◉ Fase 2 — Representação</span>
+      <span class="badge b3">◉ Fase 3 — Navegação</span>
+      <span class="badge b4">◉ Fase 4 — Otimização</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FASE 1 -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="container">
+
+<div class="phase-header p1" id="fase1">
+  <div class="phase-label">Fase 1 — Iniciante</div>
+  <h2>Fundamentos e Vocabulário</h2>
+  <p>O que são grafos, por que existem e como falar sobre eles.</p>
+</div>
+
+<!-- O que é um Grafo -->
+<div class="section">
+  <h3><span class="icon" style="background:#f0883e22;color:var(--accent);">⬡</span> O que é um Grafo?</h3>
+  <p>Um grafo é um <strong>modelo de relações</strong>. Sempre que você tiver "coisas" conectadas a outras "coisas", pode representar isso como um grafo.</p>
+
+  <div class="highlight-box formula">
+    <div class="hb-title">📐 Definição Formal</div>
+    <p>Um grafo é um par <code>G = (V, A)</code>, onde <code>V</code> é o conjunto de <strong>vértices</strong> e <code>A</code> é o conjunto de <strong>arestas</strong> (ligações entre os vértices).</p>
+  </div>
+
+  <!-- Interactive Graph Example -->
+  <div class="graph-vis" id="introGraph">
+    <svg viewBox="0 0 440 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Edges -->
+      <line x1="80" y1="60" x2="220" y2="40" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="80" y1="60" x2="80" y2="170" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="220" y1="40" x2="360" y2="80" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="220" y1="40" x2="220" y2="170" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="80" y1="170" x2="220" y2="170" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="360" y1="80" x2="360" y2="170" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <line x1="220" y1="170" x2="360" y2="170" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+      <!-- Nodes -->
+      <circle cx="80" cy="60" r="16" fill="#f0883e" opacity="0.9"/><text x="80" y="65" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">A</text>
+      <circle cx="220" cy="40" r="16" fill="#f0883e" opacity="0.9"/><text x="220" y="45" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">B</text>
+      <circle cx="360" cy="80" r="16" fill="#f0883e" opacity="0.9"/><text x="360" y="85" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">C</text>
+      <circle cx="80" cy="170" r="16" fill="#f0883e" opacity="0.9"/><text x="80" y="175" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">D</text>
+      <circle cx="220" cy="170" r="16" fill="#f0883e" opacity="0.9"/><text x="220" y="175" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">E</text>
+      <circle cx="360" cy="170" r="16" fill="#f0883e" opacity="0.9"/><text x="360" y="175" text-anchor="middle" fill="#0d1117" font-size="13" font-weight="700" font-family="DM Sans">F</text>
+    </svg>
+    <p class="vis-label">Clique em um nó para ver seus vizinhos (adjacentes)</p>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      🏛️ A Origem: As Pontes de Königsberg (1736)
+    </button>
+    <div class="collapsible-body">
+      <p>Em Königsberg (atual Kaliningrado), havia 4 regiões de terra ligadas por 7 pontes. A pergunta era: <em>é possível caminhar pela cidade cruzando cada ponte exatamente uma vez?</em></p>
+      <p>Leonhard Euler abstraiu o mapa: cada região virou um <strong>vértice</strong>, cada ponte uma <strong>aresta</strong>. Ele provou que era impossível — porque todos os 4 vértices tinham grau ímpar. Na Fase 4, você entenderá exatamente por quê.</p>
+      <div class="graph-vis">
+        <svg viewBox="0 0 360 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="90" y1="100" x2="180" y2="50" stroke="#58a6ff" stroke-width="2" opacity="0.5"/>
+          <line x1="90" y1="100" x2="180" y2="70" stroke="#bc8cff" stroke-width="2" opacity="0.5"/>
+          <line x1="90" y1="100" x2="180" y2="150" stroke="#58a6ff" stroke-width="2" opacity="0.5"/>
+          <line x1="180" y1="50" x2="270" y2="100" stroke="#3fb950" stroke-width="2" opacity="0.5"/>
+          <line x1="180" y1="150" x2="270" y2="100" stroke="#3fb950" stroke-width="2" opacity="0.5"/>
+          <line x1="180" y1="50" x2="180" y2="150" stroke="#ff7b72" stroke-width="2" opacity="0.5"/>
+          <line x1="90" y1="100" x2="180" y2="140" stroke="#bc8cff" stroke-width="2" opacity="0.5"/>
+          <circle cx="90" cy="100" r="18" fill="#f0883e"/><text x="90" y="105" text-anchor="middle" fill="#0d1117" font-size="11" font-weight="700" font-family="DM Sans">A(3)</text>
+          <circle cx="180" cy="50" r="18" fill="#f0883e"/><text x="180" y="55" text-anchor="middle" fill="#0d1117" font-size="11" font-weight="700" font-family="DM Sans">B(5)</text>
+          <circle cx="270" cy="100" r="18" fill="#f0883e"/><text x="270" y="105" text-anchor="middle" fill="#0d1117" font-size="11" font-weight="700" font-family="DM Sans">C(3)</text>
+          <circle cx="180" cy="150" r="18" fill="#f0883e"/><text x="180" y="155" text-anchor="middle" fill="#0d1117" font-size="11" font-weight="700" font-family="DM Sans">D(3)</text>
+        </svg>
+        <p class="vis-label">As 4 regiões de Königsberg — todos os graus são ímpares</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Vocabulário -->
+<div class="section">
+  <h3><span class="icon" style="background:#58a6ff22;color:var(--accent2);">📖</span> Vocabulário Essencial</h3>
+  <table class="styled-table">
+    <thead><tr><th>Termo</th><th>Significado</th><th>Analogia</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tip">Vértice<span class="tiptext">Também chamado de "nó". É o ponto fundamental do grafo.</span></span></td><td>Um ponto do grafo</td><td>Cidade, pessoa, computador</td></tr>
+      <tr><td><span class="tip">Aresta<span class="tiptext">Ligação sem direção. Se existe A-B, existe B-A.</span></span></td><td>Ligação sem direção</td><td>Estrada de mão dupla</td></tr>
+      <tr><td><span class="tip">Arco<span class="tiptext">Ligação com direção. A→B não implica B→A.</span></span></td><td>Ligação com direção</td><td>Rua de mão única</td></tr>
+      <tr><td><span class="tip">Adjacência<span class="tiptext">Dois vértices com ligação direta entre eles. Sem intermediários!</span></span></td><td>Ligação direta entre dois vértices</td><td>Amigos que se conhecem</td></tr>
+      <tr><td><span class="tip">Grau<span class="tiptext">Em digrafos, divide-se em grau de entrada e grau de saída.</span></span></td><td>Nº de arestas no vértice</td><td>Quantos amigos alguém tem</td></tr>
+      <tr><td><span class="tip">Caminho<span class="tiptext">Caminho simples: nenhum vértice se repete.</span></span></td><td>Sequência de vértices conectados</td><td>Rota de viagem</td></tr>
+      <tr><td><span class="tip">Ciclo<span class="tiptext">Caminho fechado — começa e termina no mesmo vértice.</span></span></td><td>Caminho que volta ao início</td><td>Percurso circular</td></tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box warning">
+    <div class="hb-title">⚠️ Pegadinha Clássica</div>
+    <p>A <strong>soma dos graus</strong> de todos os vértices é sempre <code>2 × nº de arestas</code>. Logo, o número de vértices com grau ímpar é sempre par. Se alguém disser que um grafo tem 3 vértices de grau ímpar, isso é impossível!</p>
+  </div>
+</div>
+
+<!-- Tipos de Grafos -->
+<div class="section">
+  <h3><span class="icon" style="background:#3fb95022;color:var(--accent3);">🔀</span> Tipos de Grafos</h3>
+
+  <div class="types-grid">
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent2);"></span>Não Direcionado</div>
+      <p>Conexões sem sentido definido. Se A-B existe, B-A também existe.</p>
+      <div class="tc-analogy" style="border-color:var(--accent2);">💡 Amizade no Facebook — é mútua.</div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent4);"></span>Direcionado (Digrafo)</div>
+      <p>Conexões com seta. A→B não implica B→A. Pode ter self-loops.</p>
+      <div class="tc-analogy" style="border-color:var(--accent4);">💡 Seguir no Instagram — não é mútuo.</div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent3);"></span>Ponderado</div>
+      <p>Arestas com peso (distância, custo, tempo).</p>
+      <div class="tc-analogy" style="border-color:var(--accent3);">💡 Mapa com km entre cidades.</div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent);"></span>Completo (Kₙ)</div>
+      <p>Todo par de vértices está conectado. Fórmula: <code>n(n-1)/2</code> arestas.</p>
+      <div class="tc-analogy" style="border-color:var(--accent);">💡 Mesa onde todos apertaram a mão de todos.</div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent5);"></span>Bipartido</div>
+      <p>Vértices divididos em 2 grupos; arestas só entre grupos diferentes.</p>
+      <div class="tc-analogy" style="border-color:var(--accent5);">💡 Alunos ↔ Matérias em que estão matriculados.</div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent6);"></span>Clique</div>
+      <p>Subgrafo completo — todos os vértices do subgrupo interconectados.</p>
+      <div class="tc-analogy" style="border-color:var(--accent6);">💡 Grupo de amigos onde todos se conhecem.</div>
+    </div>
+  </div>
+
+  <!-- Visual: directed vs undirected -->
+  <div class="graph-vis">
+    <svg viewBox="0 0 480 160" xmlns="http://www.w3.org/2000/svg">
+      <!-- Undirected -->
+      <text x="120" y="20" text-anchor="middle" fill="#8b949e" font-size="12" font-family="DM Sans" font-weight="600">Não Direcionado</text>
+      <line x1="60" y1="80" x2="180" y2="80" stroke="#58a6ff" stroke-width="2"/>
+      <line x1="60" y1="80" x2="120" y2="140" stroke="#58a6ff" stroke-width="2"/>
+      <line x1="180" y1="80" x2="120" y2="140" stroke="#58a6ff" stroke-width="2"/>
+      <circle cx="60" cy="80" r="14" fill="#f0883e"/><text x="60" y="85" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">A</text>
+      <circle cx="180" cy="80" r="14" fill="#f0883e"/><text x="180" y="85" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">B</text>
+      <circle cx="120" cy="140" r="14" fill="#f0883e"/><text x="120" y="145" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">C</text>
+
+      <!-- Directed -->
+      <text x="360" y="20" text-anchor="middle" fill="#8b949e" font-size="12" font-family="DM Sans" font-weight="600">Direcionado (Digrafo)</text>
+      <defs>
+        <marker id="arrowHead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#bc8cff"/></marker>
+      </defs>
+      <line x1="300" y1="80" x2="404" y2="80" stroke="#bc8cff" stroke-width="2" marker-end="url(#arrowHead)"/>
+      <line x1="300" y1="80" x2="350" y2="134" stroke="#bc8cff" stroke-width="2" marker-end="url(#arrowHead)"/>
+      <line x1="420" y1="80" x2="365" y2="134" stroke="#bc8cff" stroke-width="2" marker-end="url(#arrowHead)"/>
+      <circle cx="300" cy="80" r="14" fill="#f0883e"/><text x="300" y="85" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">A</text>
+      <circle cx="420" cy="80" r="14" fill="#f0883e"/><text x="420" y="85" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">B</text>
+      <circle cx="360" cy="140" r="14" fill="#f0883e"/><text x="360" y="145" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">C</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Quiz Fase 1 -->
+<div class="quiz-card" data-correct="2">
+  <div class="quiz-q"><span class="q-icon">?</span> Num grafo não direcionado com 5 vértices, é possível que todos tenham grau 3?</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> Sim, sempre é possível</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">B</span> Sim, mas só se for completo</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">C</span> Não, a soma dos graus seria ímpar</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">D</span> Depende do número de arestas</button>
+  </div>
+  <div class="quiz-feedback">Isso mesmo! Soma dos graus = 5 × 3 = 15 (ímpar). Mas a soma deve ser 2 × arestas (sempre par). Contradição!</div>
+</div>
+
+<div class="quiz-card">
+  <div class="quiz-q"><span class="q-icon">?</span> Qual a diferença entre aresta e arco?</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> São sinônimos</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">B</span> Aresta não tem direção; arco tem</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">C</span> Aresta tem peso; arco não</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">D</span> Arco liga mais de 2 vértices</button>
+  </div>
+  <div class="quiz-feedback">Exato! Aresta = ligação sem direção (mão dupla). Arco = ligação com direção (mão única).</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FASE 2 -->
+<!-- ═══════════════════════════════════════════ -->
+
+<div class="phase-header p2" id="fase2">
+  <div class="phase-label">Fase 2 — Iniciante–Intermediário</div>
+  <h2>Representação Computacional</h2>
+  <p>Como transformar o desenho de um grafo em dados que o computador entende.</p>
+</div>
+
+<div class="section">
+  <h3><span class="icon" style="background:#58a6ff22;color:var(--accent2);">⊞</span> Matriz de Adjacência</h3>
+  <p>Uma tabela <strong>n × n</strong> onde linhas e colunas são vértices. Se houver conexão entre i e j, a célula vale 1 (ou o peso); senão, vale 0.</p>
+
+  <div class="graph-vis">
+    <div class="matrix-display">
+      <div>
+        <svg viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="40" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+          <line x1="40" y1="40" x2="40" y2="140" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+          <line x1="160" y1="40" x2="160" y2="140" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+          <line x1="40" y1="140" x2="160" y2="140" stroke="#58a6ff" stroke-width="2" opacity="0.6"/>
+          <circle cx="40" cy="40" r="14" fill="#f0883e"/><text x="40" y="45" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">0</text>
+          <circle cx="160" cy="40" r="14" fill="#f0883e"/><text x="160" y="45" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">1</text>
+          <circle cx="40" cy="140" r="14" fill="#f0883e"/><text x="40" y="145" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">2</text>
+          <circle cx="160" cy="140" r="14" fill="#f0883e"/><text x="160" y="145" text-anchor="middle" fill="#0d1117" font-size="12" font-weight="700" font-family="DM Sans">3</text>
+        </svg>
+      </div>
+      <div>
+        <table class="matrix-table">
+          <thead><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead>
+          <tbody>
+            <tr><th>0</th><td>0</td><td class="has-edge">1</td><td class="has-edge">1</td><td>0</td></tr>
+            <tr><th>1</th><td class="has-edge">1</td><td>0</td><td>0</td><td class="has-edge">1</td></tr>
+            <tr><th>2</th><td class="has-edge">1</td><td>0</td><td>0</td><td class="has-edge">1</td></tr>
+            <tr><th>3</th><td>0</td><td class="has-edge">1</td><td class="has-edge">1</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="vis-label">Grafo não direcionado → matriz simétrica</p>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      💻 Código Python — Matriz de Adjacência
+    </button>
+    <div class="collapsible-body">
+      <div class="code-block">
+        <span class="code-label">Python</span>
+<span class="cm"># Criar grafo com 4 vértices</span>
+<span class="kw">n</span> = <span class="num">4</span>
+<span class="kw">matriz</span> = [[<span class="num">0</span>] * n <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n)]
+
+<span class="cm"># Adicionar arestas (não direcionado)</span>
+<span class="kw">arestas</span> = [(<span class="num">0</span>,<span class="num">1</span>), (<span class="num">0</span>,<span class="num">2</span>), (<span class="num">1</span>,<span class="num">3</span>), (<span class="num">2</span>,<span class="num">3</span>)]
+<span class="kw">for</span> u, v <span class="kw">in</span> arestas:
+    matriz[u][v] = <span class="num">1</span>
+    matriz[v][u] = <span class="num">1</span>  <span class="cm"># Simétrico!</span>
+
+<span class="cm"># Verificar adjacência: O(1)</span>
+<span class="fn">print</span>(matriz[<span class="num">0</span>][<span class="num">3</span>])  <span class="cm"># 0 → não adjacentes</span>
+
+<span class="cm"># Grau do vértice 0</span>
+<span class="fn">print</span>(<span class="fn">sum</span>(matriz[<span class="num">0</span>]))  <span class="cm"># 2</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3><span class="icon" style="background:#3fb95022;color:var(--accent3);">☰</span> Lista de Adjacência</h3>
+  <p>Cada vértice mantém uma lista dos seus vizinhos. Mais eficiente em memória para grafos esparsos.</p>
+
+  <div class="graph-vis">
+    <div class="adj-list">
+      <div class="adj-row"><span class="adj-vertex">0</span><span class="adj-arrow">→</span><span class="adj-neighbors"><span>1</span><span>2</span></span></div>
+      <div class="adj-row"><span class="adj-vertex">1</span><span class="adj-arrow">→</span><span class="adj-neighbors"><span>0</span><span>3</span></span></div>
+      <div class="adj-row"><span class="adj-vertex">2</span><span class="adj-arrow">→</span><span class="adj-neighbors"><span>0</span><span>3</span></span></div>
+      <div class="adj-row"><span class="adj-vertex">3</span><span class="adj-arrow">→</span><span class="adj-neighbors"><span>1</span><span>2</span></span></div>
+    </div>
+    <p class="vis-label">Mesmo grafo — representado como lista de adjacência</p>
+  </div>
+
+  <table class="styled-table">
+    <thead><tr><th>Operação</th><th>Matriz</th><th>Lista</th></tr></thead>
+    <tbody>
+      <tr><td>Memória</td><td>O(V²)</td><td>O(V + A)</td></tr>
+      <tr><td>Verificar aresta u-v</td><td>O(1) ✓</td><td>O(grau)</td></tr>
+      <tr><td>Listar vizinhos</td><td>O(V)</td><td>O(grau) ✓</td></tr>
+      <tr><td>Ideal para</td><td>Grafos densos</td><td>Grafos esparsos</td></tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box warning">
+    <div class="hb-title">⚠️ Erros Comuns</div>
+    <ul>
+      <li><strong>Esquecer a simetria:</strong> Em grafos não direcionados, ao adicionar (A,B) na matriz, coloque tanto M[A][B] quanto M[B][A] = 1.</li>
+      <li><strong>Confundir peso com existência:</strong> Em grafos ponderados, M[i][j] = 0 pode significar "peso zero" ou "sem conexão". Use ∞ para "sem conexão".</li>
+      <li><strong>Matriz em grafo esparso gigante:</strong> 100.000 vértices × 100.000 = 10 bilhões de posições na memória. Use lista!</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Quiz Fase 2 -->
+<div class="quiz-card">
+  <div class="quiz-q"><span class="q-icon">?</span> Um grafo tem 1.000 vértices e 3.000 arestas. Qual representação é mais adequada?</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> Matriz — sempre mais rápida</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">B</span> Lista — o grafo é esparso</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">C</span> Tanto faz — são equivalentes</button>
+  </div>
+  <div class="quiz-feedback">Correto! Com 1.000 vértices, a matriz usaria 1.000.000 posições. A lista usaria ~7.000 (1.000 + 2×3.000). O grafo é esparso — lista é muito melhor.</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FASE 3 -->
+<!-- ═══════════════════════════════════════════ -->
+
+<div class="phase-header p3" id="fase3">
+  <div class="phase-label">Fase 3 — Intermediário</div>
+  <h2>Navegação e Busca</h2>
+  <p>Como percorrer um grafo de forma sistemática — em profundidade ou em largura.</p>
+</div>
+
+<div class="section">
+  <h3><span class="icon" style="background:#3fb95022;color:var(--accent3);">🔍</span> DFS vs BFS — A Grande Diferença</h3>
+  <p>As duas estratégias fundamentais para explorar um grafo diferem em <strong>qual vértice visitar primeiro</strong>.</p>
+
+  <div class="highlight-box tip-box">
+    <div class="hb-title">🧠 Analogia do Labirinto</div>
+    <p><strong>DFS (Profundidade):</strong> Você escolhe um corredor e vai até o final. Só quando chega num beco, volta e tenta outro. Explorador corajoso.</p>
+    <p><strong>BFS (Largura):</strong> Você olha todas as portas da sala atual, marca todas, e só depois entra. Expande em "ondas". Pedra na água.</p>
+  </div>
+</div>
+
+<!-- DFS Interactive -->
+<div class="section">
+  <h3><span class="icon" style="background:#f0883e22;color:var(--accent);">⬇</span> Busca em Profundidade (DFS)</h3>
+  <p>Prioriza ir o mais longe possível antes de voltar. Usa <strong>pilha</strong> (ou recursão).</p>
+
+  <div class="graph-vis" id="dfsVis">
+    <svg viewBox="0 0 440 200" xmlns="http://www.w3.org/2000/svg" id="dfsSvg">
+      <!-- Edges -->
+      <line class="dfs-edge" data-from="A" data-to="B" x1="80" y1="50" x2="220" y2="50" stroke="#30363d" stroke-width="2.5"/>
+      <line class="dfs-edge" data-from="A" data-to="C" x1="80" y1="50" x2="80" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="dfs-edge" data-from="B" data-to="D" x1="220" y1="50" x2="220" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="dfs-edge" data-from="C" data-to="D" x1="80" y1="150" x2="220" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="dfs-edge" data-from="D" data-to="E" x1="220" y1="150" x2="360" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <!-- Nodes -->
+      <circle class="dfs-node" data-id="A" cx="80" cy="50" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="dfs-label" x="80" y="55" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">A</text>
+      <circle class="dfs-node" data-id="B" cx="220" cy="50" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="dfs-label" x="220" y="55" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">B</text>
+      <circle class="dfs-node" data-id="C" cx="80" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="dfs-label" x="80" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">C</text>
+      <circle class="dfs-node" data-id="D" cx="220" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="dfs-label" x="220" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">D</text>
+      <circle class="dfs-node" data-id="E" cx="360" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="dfs-label" x="360" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">E</text>
+    </svg>
+    <p class="vis-label" id="dfsStatus">Clique em "Iniciar DFS" para visualizar o percurso</p>
+    <div class="vis-controls">
+      <button class="vis-btn" onclick="runDFS()">▶ Iniciar DFS</button>
+      <button class="vis-btn" onclick="resetDFS()">↺ Resetar</button>
+    </div>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      💻 Código Python — DFS (iterativa + recursiva)
+    </button>
+    <div class="collapsible-body">
+      <div class="code-block">
+        <span class="code-label">Python</span>
+<span class="cm"># DFS Iterativa (com pilha)</span>
+<span class="kw">def</span> <span class="fn">dfs</span>(grafo, inicio):
+    visitados = <span class="fn">set</span>()
+    pilha = [inicio]
+    <span class="kw">while</span> pilha:
+        v = pilha.<span class="fn">pop</span>()
+        <span class="kw">if</span> v <span class="kw">not in</span> visitados:
+            visitados.<span class="fn">add</span>(v)
+            <span class="fn">print</span>(v, end=<span class="str">" "</span>)
+            <span class="kw">for</span> viz <span class="kw">in</span> grafo[v]:
+                <span class="kw">if</span> viz <span class="kw">not in</span> visitados:
+                    pilha.<span class="fn">append</span>(viz)
+
+<span class="cm"># DFS Recursiva</span>
+<span class="kw">def</span> <span class="fn">dfs_rec</span>(grafo, v, visitados=<span class="kw">None</span>):
+    <span class="kw">if</span> visitados <span class="kw">is None</span>:
+        visitados = <span class="fn">set</span>()
+    visitados.<span class="fn">add</span>(v)
+    <span class="fn">print</span>(v, end=<span class="str">" "</span>)
+    <span class="kw">for</span> viz <span class="kw">in</span> grafo[v]:
+        <span class="kw">if</span> viz <span class="kw">not in</span> visitados:
+            <span class="fn">dfs_rec</span>(grafo, viz, visitados)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BFS Interactive -->
+<div class="section">
+  <h3><span class="icon" style="background:#58a6ff22;color:var(--accent2);">↔</span> Busca em Largura (BFS)</h3>
+  <p>Visita todos os vizinhos diretos antes de avançar. Usa <strong>fila</strong> (FIFO). Garante o <strong>menor caminho em grafos sem peso</strong>.</p>
+
+  <div class="graph-vis" id="bfsVis">
+    <svg viewBox="0 0 440 200" xmlns="http://www.w3.org/2000/svg" id="bfsSvg">
+      <line class="bfs-edge" data-from="A" data-to="B" x1="80" y1="50" x2="220" y2="50" stroke="#30363d" stroke-width="2.5"/>
+      <line class="bfs-edge" data-from="A" data-to="C" x1="80" y1="50" x2="80" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="bfs-edge" data-from="B" data-to="D" x1="220" y1="50" x2="220" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="bfs-edge" data-from="C" data-to="D" x1="80" y1="150" x2="220" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <line class="bfs-edge" data-from="D" data-to="E" x1="220" y1="150" x2="360" y2="150" stroke="#30363d" stroke-width="2.5"/>
+      <circle class="bfs-node" data-id="A" cx="80" cy="50" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="bfs-label" x="80" y="55" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">A</text>
+      <circle class="bfs-node" data-id="B" cx="220" cy="50" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="bfs-label" x="220" y="55" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">B</text>
+      <circle class="bfs-node" data-id="C" cx="80" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="bfs-label" x="80" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">C</text>
+      <circle class="bfs-node" data-id="D" cx="220" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="bfs-label" x="220" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">D</text>
+      <circle class="bfs-node" data-id="E" cx="360" cy="150" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text class="bfs-label" x="360" y="155" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">E</text>
+    </svg>
+    <p class="vis-label" id="bfsStatus">Clique em "Iniciar BFS" para visualizar o percurso</p>
+    <div class="vis-controls">
+      <button class="vis-btn" onclick="runBFS()">▶ Iniciar BFS</button>
+      <button class="vis-btn" onclick="resetBFS()">↺ Resetar</button>
+    </div>
+  </div>
+
+  <table class="styled-table">
+    <thead><tr><th>Critério</th><th>DFS</th><th>BFS</th></tr></thead>
+    <tbody>
+      <tr><td>Estrutura</td><td>Pilha</td><td>Fila</td></tr>
+      <tr><td>Menor caminho (sem peso)</td><td>❌ Não garante</td><td>✅ Garante</td></tr>
+      <tr><td>Ideal para</td><td>Puzzles, ciclos, topologia</td><td>Menor distância, camadas</td></tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box warning">
+    <div class="hb-title">⚠️ Erros Comuns</div>
+    <ul>
+      <li><strong>Usar DFS para menor caminho</strong> — DFS não garante o caminho com menos arestas!</li>
+      <li><strong>Esquecer de marcar visitado</strong> — causa loop infinito em grafos com ciclos.</li>
+      <li><strong>Confundir pilha e fila</strong> — pilha = DFS, fila = BFS. Trocar inverte o comportamento.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Quiz Fase 3 -->
+<div class="quiz-card">
+  <div class="quiz-q"><span class="q-icon">?</span> Qual algoritmo de busca garante encontrar o menor caminho (em número de arestas)?</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> DFS (Busca em Profundidade)</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">B</span> BFS (Busca em Largura)</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">C</span> Ambos garantem</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">D</span> Nenhum dos dois</button>
+  </div>
+  <div class="quiz-feedback">Correto! BFS explora em "camadas" — o primeiro caminho encontrado até um vértice é sempre o mais curto em número de arestas.</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- FASE 4 -->
+<!-- ═══════════════════════════════════════════ -->
+
+<div class="phase-header p4" id="fase4">
+  <div class="phase-label">Fase 4 — Avançado</div>
+  <h2>Otimização e Problemas Clássicos</h2>
+  <p>Algoritmos de menor caminho, ciclos especiais e o famoso Caixeiro Viajante.</p>
+</div>
+
+<!-- Dijkstra -->
+<div class="section">
+  <h3><span class="icon" style="background:#bc8cff22;color:var(--accent4);">🛤️</span> Algoritmo de Dijkstra</h3>
+  <p>Encontra o menor caminho de uma origem para <strong>todos</strong> os outros vértices, em grafos com pesos <strong>não negativos</strong>.</p>
+
+  <div class="highlight-box tip-box">
+    <div class="hb-title">🧠 Analogia</div>
+    <p>Imagine uma onda se expandindo a partir da sua cidade. Ela sempre avança pelo caminho mais curto disponível, como uma inundação controlada que preenche o vale mais baixo primeiro.</p>
+  </div>
+
+  <!-- Dijkstra Interactive -->
+  <div class="graph-vis" id="dijkstraVis">
+    <svg viewBox="0 0 440 220" xmlns="http://www.w3.org/2000/svg" id="dijkstraSvg">
+      <!-- Edges with weights -->
+      <line class="dj-edge" data-from="A" data-to="B" x1="80" y1="60" x2="240" y2="60" stroke="#30363d" stroke-width="2.5"/>
+      <text x="160" y="50" text-anchor="middle" fill="#58a6ff" font-size="12" font-family="JetBrains Mono" font-weight="500">5</text>
+
+      <line class="dj-edge" data-from="A" data-to="C" x1="80" y1="60" x2="80" y2="170" stroke="#30363d" stroke-width="2.5"/>
+      <text x="65" y="118" text-anchor="middle" fill="#58a6ff" font-size="12" font-family="JetBrains Mono" font-weight="500">3</text>
+
+      <line class="dj-edge" data-from="B" data-to="D" x1="240" y1="60" x2="240" y2="170" stroke="#30363d" stroke-width="2.5"/>
+      <text x="255" y="118" text-anchor="middle" fill="#58a6ff" font-size="12" font-family="JetBrains Mono" font-weight="500">2</text>
+
+      <line class="dj-edge" data-from="C" data-to="D" x1="80" y1="170" x2="240" y2="170" stroke="#30363d" stroke-width="2.5"/>
+      <text x="160" y="190" text-anchor="middle" fill="#58a6ff" font-size="12" font-family="JetBrains Mono" font-weight="500">1</text>
+
+      <line class="dj-edge" data-from="D" data-to="E" x1="240" y1="170" x2="380" y2="170" stroke="#30363d" stroke-width="2.5"/>
+      <text x="310" y="190" text-anchor="middle" fill="#58a6ff" font-size="12" font-family="JetBrains Mono" font-weight="500">4</text>
+
+      <!-- Nodes -->
+      <circle class="dj-node" data-id="A" cx="80" cy="60" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text x="80" y="65" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">A</text>
+      <circle class="dj-node" data-id="B" cx="240" cy="60" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text x="240" y="65" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">B</text>
+      <circle class="dj-node" data-id="C" cx="80" cy="170" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text x="80" y="175" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">C</text>
+      <circle class="dj-node" data-id="D" cx="240" cy="170" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text x="240" y="175" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">D</text>
+      <circle class="dj-node" data-id="E" cx="380" cy="170" r="18" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+      <text x="380" y="175" text-anchor="middle" fill="#8b949e" font-size="13" font-weight="700" font-family="DM Sans">E</text>
+
+      <!-- Distance labels -->
+      <text class="dj-dist" data-id="A" x="80" y="35" text-anchor="middle" fill="#3fb950" font-size="11" font-family="JetBrains Mono" font-weight="600">∞</text>
+      <text class="dj-dist" data-id="B" x="240" y="35" text-anchor="middle" fill="#3fb950" font-size="11" font-family="JetBrains Mono" font-weight="600">∞</text>
+      <text class="dj-dist" data-id="C" x="55" y="175" text-anchor="middle" fill="#3fb950" font-size="11" font-family="JetBrains Mono" font-weight="600">∞</text>
+      <text class="dj-dist" data-id="D" x="240" y="200" text-anchor="middle" fill="#3fb950" font-size="11" font-family="JetBrains Mono" font-weight="600">∞</text>
+      <text class="dj-dist" data-id="E" x="380" y="200" text-anchor="middle" fill="#3fb950" font-size="11" font-family="JetBrains Mono" font-weight="600">∞</text>
+    </svg>
+    <p class="vis-label" id="dijkstraStatus">Clique em "Iniciar Dijkstra" — origem: A</p>
+    <div class="vis-controls">
+      <button class="vis-btn" onclick="runDijkstra()">▶ Iniciar Dijkstra</button>
+      <button class="vis-btn" onclick="resetDijkstra()">↺ Resetar</button>
+    </div>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      💻 Código Python — Dijkstra com heap
+    </button>
+    <div class="collapsible-body">
+      <div class="code-block">
+        <span class="code-label">Python</span>
+<span class="kw">import</span> heapq
+
+<span class="kw">def</span> <span class="fn">dijkstra</span>(grafo, origem):
+    dist = {v: <span class="fn">float</span>(<span class="str">'inf'</span>) <span class="kw">for</span> v <span class="kw">in</span> grafo}
+    dist[origem] = <span class="num">0</span>
+    pai = {v: <span class="kw">None</span> <span class="kw">for</span> v <span class="kw">in</span> grafo}
+    fila = [(<span class="num">0</span>, origem)]
+
+    <span class="kw">while</span> fila:
+        d, u = heapq.<span class="fn">heappop</span>(fila)
+        <span class="kw">if</span> d > dist[u]: <span class="kw">continue</span>
+        <span class="kw">for</span> viz, peso <span class="kw">in</span> grafo[u]:
+            nova = d + peso
+            <span class="kw">if</span> nova < dist[viz]:
+                dist[viz] = nova
+                pai[viz] = u
+                heapq.<span class="fn">heappush</span>(fila, (nova, viz))
+    <span class="kw">return</span> dist, pai
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A* -->
+<div class="section">
+  <h3><span class="icon" style="background:#bc8cff22;color:var(--accent4);">⭐</span> Algoritmo A* (A Estrela)</h3>
+  <p>Combina a <strong>precisão do Dijkstra</strong> com a <strong>velocidade de uma heurística</strong>.</p>
+
+  <div class="highlight-box formula">
+    <div class="hb-title">📐 Fórmula Central</div>
+    <p><code>F(n) = G(n) + H(n)</code></p>
+    <ul>
+      <li><strong>G(n)</strong> = custo real do início até n</li>
+      <li><strong>H(n)</strong> = estimativa heurística de n até o destino</li>
+      <li><strong>F(n)</strong> = custo total estimado</li>
+    </ul>
+    <p style="margin-top:8px;">A heurística H deve ser <strong>admissível</strong> — nunca superestimar o custo real.</p>
+  </div>
+
+  <table class="styled-table">
+    <thead><tr><th>Algoritmo</th><th>Garante menor caminho?</th><th>Velocidade</th><th>Heurística?</th></tr></thead>
+    <tbody>
+      <tr><td>Dijkstra</td><td>✅ Sim</td><td>Lento em grafos grandes</td><td>Não</td></tr>
+      <tr><td>Best-First</td><td>❌ Não</td><td>Rápido</td><td>Sim</td></tr>
+      <tr><td>A*</td><td>✅ Sim (se H admissível)</td><td>Intermediário</td><td>Sim</td></tr>
+    </tbody>
+  </table>
+
+  <div class="highlight-box tip-box">
+    <div class="hb-title">🧠 Analogia dos Motoristas</div>
+    <p><strong>Dijkstra</strong> = motorista meticuloso que explora todas as rotas.<br>
+    <strong>Best-First</strong> = motorista apressado que segue o GPS cegamente.<br>
+    <strong>A*</strong> = motorista que segue o GPS mas confere a quilometragem — se algo parecer errado, recalcula.</p>
+  </div>
+</div>
+
+<!-- Euler & Hamilton -->
+<div class="section">
+  <h3><span class="icon" style="background:#ff7b7222;color:var(--accent5);">🔄</span> Euler vs Hamilton</h3>
+
+  <div class="types-grid">
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent2);"></span>Euleriano (Arestas)</div>
+      <p>Percorre cada <strong>aresta</strong> exatamente uma vez e volta ao início.</p>
+      <div class="tc-analogy" style="border-color:var(--accent2);">
+        <strong>Condição:</strong> Grafo conexo + todos os vértices com grau par.<br>
+        💡 Carteiro que percorre todas as ruas sem repetir.
+      </div>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent4);"></span>Hamiltoniano (Vértices)</div>
+      <p>Visita cada <strong>vértice</strong> exatamente uma vez e retorna ao início.</p>
+      <div class="tc-analogy" style="border-color:var(--accent4);">
+        <strong>Condição:</strong> Não existe regra simples! (NP-completo)<br>
+        💡 Vendedor que visita cada cidade uma única vez.
+      </div>
+    </div>
+  </div>
+
+  <div class="highlight-box warning">
+    <div class="hb-title">⚠️ Não confunda!</div>
+    <p><strong>Euleriano</strong> = foco nas ARESTAS (cada aresta uma vez).<br>
+    <strong>Hamiltoniano</strong> = foco nos VÉRTICES (cada vértice uma vez).<br>
+    Um grafo pode ser um sem ser o outro!</p>
+  </div>
+</div>
+
+<!-- PCV -->
+<div class="section">
+  <h3><span class="icon" style="background:#f0883e22;color:var(--accent);">🧳</span> O Caixeiro Viajante (PCV)</h3>
+  <p>Encontrar o ciclo hamiltoniano de <strong>menor custo</strong> em um grafo completo ponderado.</p>
+
+  <div class="highlight-box formula">
+    <div class="hb-title">📐 Complexidade</div>
+    <p>Número de rotas possíveis: <code>(n-1)!</code></p>
+    <p>Com 10 cidades: 362.880 rotas. Com 20 cidades: ~10¹⁷ rotas. Inviável testar todas!</p>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      📦 Exemplo: Zé Pedro e as 5 cidades
+    </button>
+    <div class="collapsible-body">
+      <p><strong>Método exaustivo:</strong> Testar todas as (5-1)! = 24 rotas e escolher a menor. Garante o ótimo, mas é lento.</p>
+      <p><strong>Heurística do vizinho mais próximo:</strong></p>
+      <ol>
+        <li>Comece em A.</li>
+        <li>Vá para o vizinho não visitado mais próximo.</li>
+        <li>Repita até visitar todos.</li>
+        <li>Volte ao início.</li>
+      </ol>
+      <p>Rápido, mas <strong>não garante</strong> a solução ótima. É uma heurística — boa na prática, mas raramente perfeita.</p>
+    </div>
+  </div>
+
+  <div class="collapsible">
+    <button class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span>
+      🌍 Aplicações Reais do PCV
+    </button>
+    <div class="collapsible-body">
+      <ul>
+        <li><strong>Logística:</strong> Rotas de entrega dos Correios e transportadoras.</li>
+        <li><strong>Eletrônica:</strong> Perfuração de placas de circuito impresso.</li>
+        <li><strong>Biologia:</strong> Sequenciamento de DNA.</li>
+        <li><strong>Espaço:</strong> Planejamento de missões a luas de Júpiter e Saturno.</li>
+        <li><strong>Robótica:</strong> Otimização de trajetórias de robôs em fábricas.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Tópicos Avançados Overview -->
+<div class="section">
+  <h3><span class="icon" style="background:#79c0ff22;color:var(--accent6);">🔭</span> Visão Geral — Tópicos Avançados</h3>
+
+  <div class="types-grid">
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent6);"></span>Planaridade</div>
+      <p>Grafo desenhável sem cruzar arestas. Fórmula de Euler: <code>V - A + F = 2</code>.</p>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent3);"></span>Coloração</div>
+      <p>Atribuir cores sem vizinhos da mesma cor. Aplicação: alocação de frequências em telecomunicações.</p>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent);"></span>Árvore Geradora Mínima</div>
+      <p>Conectar todos os vértices com menor custo total. Algoritmos: Kruskal e Prim.</p>
+    </div>
+    <div class="type-card">
+      <div class="tc-title"><span class="dot" style="background:var(--accent5);"></span>Fluxo Máximo</div>
+      <p>Máximo fluxo de fonte a destino numa rede com capacidades. Algoritmo: Ford-Fulkerson.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Final Quiz -->
+<div class="quiz-card">
+  <div class="quiz-q"><span class="q-icon">?</span> Por que o Dijkstra NÃO funciona com pesos negativos?</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> Porque pesos negativos não existem</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">B</span> Porque ao "fechar" um vértice, sua distância pode mudar depois</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">C</span> Porque a fila de prioridade não aceita negativos</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">D</span> Porque o grafo se torna desconexo</button>
+  </div>
+  <div class="quiz-feedback">Exato! Dijkstra assume que ao visitar um vértice, a distância encontrada é a definitiva. Com pesos negativos, um caminho mais longo pode reduzir o custo mais tarde, quebrando essa garantia. Para esse caso, use Bellman-Ford.</div>
+</div>
+
+<div class="quiz-card">
+  <div class="quiz-q"><span class="q-icon">?</span> As Pontes de Königsberg eram impossíveis porque...</div>
+  <div class="quiz-options">
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">A</span> O grafo era desconexo</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">B</span> Havia muitas pontes</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, true)"><span class="opt-letter">C</span> Todos os 4 vértices tinham grau ímpar</button>
+    <button class="quiz-opt" onclick="checkQuiz(this, false)"><span class="opt-letter">D</span> O grafo não era completo</button>
+  </div>
+  <div class="quiz-feedback">Correto! Para um caminho euleriano, no máximo 2 vértices podem ter grau ímpar. Em Königsberg, todos os 4 tinham grau ímpar — logo nem caminho nem ciclo euleriano eram possíveis.</div>
+</div>
+
+<!-- Applications Table -->
+<div class="section">
+  <h3><span class="icon" style="background:#3fb95022;color:var(--accent3);">🌐</span> Aplicações no Mundo Real</h3>
+  <table class="styled-table">
+    <thead><tr><th>Área</th><th>Conceito Usado</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><td>GPS e Mapas</td><td>Dijkstra / A*</td><td>Google Maps calculando rotas</td></tr>
+      <tr><td>Redes Sociais</td><td>Cliques, BFS</td><td>Sugestões de amigos</td></tr>
+      <tr><td>Logística</td><td>Caixeiro Viajante</td><td>Rotas de entrega</td></tr>
+      <tr><td>Bioinformática</td><td>Subgrafos, cliques</td><td>Interações proteicas</td></tr>
+      <tr><td>Telecomunicações</td><td>Coloração</td><td>Alocação de frequências</td></tr>
+      <tr><td>Internet</td><td>BFS, fluxo máximo</td><td>Web crawlers, roteamento</td></tr>
+      <tr><td>Engenharia</td><td>Árvore geradora mínima</td><td>Rede elétrica de menor custo</td></tr>
+      <tr><td>Espaço</td><td>A*, PCV</td><td>Missões em Marte</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="footer">
+  Guia Interativo de Teoria dos Grafos — De Königsberg ao Caixeiro Viajante
+</div>
+
+</div><!-- end container -->
+
+<script>
+// ===== COLLAPSIBLE =====
+function toggleCollapsible(btn) {
+  const parent = btn.parentElement;
+  parent.classList.toggle('open');
+}
+
+// ===== QUIZ =====
+function checkQuiz(btn, isCorrect) {
+  const card = btn.closest('.quiz-card');
+  const opts = card.querySelectorAll('.quiz-opt');
+  const feedback = card.querySelector('.quiz-feedback');
+
+  // Prevent re-answering
+  if (card.dataset.answered) return;
+  card.dataset.answered = 'true';
+
+  opts.forEach(o => {
+    o.classList.add('answered');
+    o.style.pointerEvents = 'none';
+  });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    feedback.className = 'quiz-feedback show correct-fb';
+  } else {
+    btn.classList.add('wrong');
+    // Find the correct one and highlight it
+    opts.forEach(o => {
+      if (o.onclick && o.onclick.toString().includes('true')) {
+        o.classList.add('correct');
+      }
+    });
+    feedback.className = 'quiz-feedback show wrong-fb';
+    feedback.textContent = '❌ Incorreto. ' + feedback.textContent;
+  }
+}
+
+// Fix: since onclick="checkQuiz(this, true/false)" doesn't let us find correct via toString,
+// let's use a different approach. We mark the correct answers via data attributes.
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  const onclickStr = btn.getAttribute('onclick');
+  if (onclickStr && onclickStr.includes('true')) {
+    btn.dataset.correct = 'true';
+  }
+});
+
+// Override checkQuiz
+window.checkQuiz = function(btn, isCorrect) {
+  const card = btn.closest('.quiz-card');
+  const opts = card.querySelectorAll('.quiz-opt');
+  const feedback = card.querySelector('.quiz-feedback');
+  if (card.dataset.answered) return;
+  card.dataset.answered = 'true';
+  opts.forEach(o => o.style.pointerEvents = 'none');
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    feedback.className = 'quiz-feedback show correct-fb';
+    feedback.innerHTML = '✅ ' + feedback.textContent;
+  } else {
+    btn.classList.add('wrong');
+    opts.forEach(o => { if (o.dataset.correct) o.classList.add('correct'); });
+    feedback.className = 'quiz-feedback show wrong-fb';
+    feedback.innerHTML = '❌ ' + feedback.textContent;
+  }
+};
+
+// ===== NAV =====
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('navLinks').classList.toggle('open');
+});
+
+// Active section tracking
+const sections = ['fase1','fase2','fase3','fase4'];
+const navLinks = document.querySelectorAll('.navbar-links a');
+
+function updateActiveNav() {
+  let current = '';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top <= 120) current = id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+  });
+}
+
+// Close mobile menu on link click
+navLinks.forEach(a => a.addEventListener('click', () => {
+  document.getElementById('navLinks').classList.remove('open');
+}));
+
+// ===== PROGRESS BAR =====
+function updateProgress() {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  document.getElementById('progressFill').style.width = p + '%';
+}
+
+window.addEventListener('scroll', () => { updateActiveNav(); updateProgress(); });
+
+// ===== HERO CANVAS =====
+(function() {
+  const canvas = document.getElementById('heroCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, nodes = [], edges = [];
+
+  function resize() {
+    w = canvas.width = canvas.offsetWidth;
+    h = canvas.height = canvas.offsetHeight;
+  }
+
+  function init() {
+    resize();
+    nodes = [];
+    edges = [];
+    const count = Math.floor(w * h / 18000);
+    for (let i = 0; i < count; i++) {
+      nodes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        r: 2 + Math.random() * 2.5,
+        alpha: 0.3 + Math.random() * 0.5
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    // Edges
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 140) {
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.strokeStyle = `rgba(240,136,62,${0.12 * (1 - dist/140)})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+    // Nodes
+    nodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(240,136,62,${n.alpha * 0.6})`;
+      ctx.fill();
+    });
+    // Move
+    nodes.forEach(n => {
+      n.x += n.vx;
+      n.y += n.vy;
+      if (n.x < 0 || n.x > w) n.vx *= -1;
+      if (n.y < 0 || n.y > h) n.vy *= -1;
+    });
+    requestAnimationFrame(draw);
+  }
+
+  init();
+  draw();
+  window.addEventListener('resize', () => { resize(); });
+})();
+
+// ===== DFS ANIMATION =====
+const dfsGraph = { A:['B','C'], B:['A','D'], C:['A','D'], D:['B','C','E'], E:['D'] };
+let dfsRunning = false;
+
+function resetDFS() {
+  dfsRunning = false;
+  document.querySelectorAll('.dfs-node').forEach(n => { n.setAttribute('fill','#21262d'); n.setAttribute('stroke','#30363d'); });
+  document.querySelectorAll('.dfs-edge').forEach(e => e.setAttribute('stroke','#30363d'));
+  document.querySelectorAll('.dfs-label').forEach(l => l.setAttribute('fill','#8b949e'));
+  document.getElementById('dfsStatus').textContent = 'Clique em "Iniciar DFS" para visualizar o percurso';
+}
+
+async function runDFS() {
+  if (dfsRunning) return;
+  resetDFS();
+  dfsRunning = true;
+  const visited = new Set();
+  const stack = ['A'];
+  const order = [];
+
+  async function step() {
+    if (!stack.length || !dfsRunning) return;
+    const v = stack.pop();
+    if (visited.has(v)) { await step(); return; }
+    visited.add(v);
+    order.push(v);
+
+    // Animate node
+    const node = document.querySelector(`.dfs-node[data-id="${v}"]`);
+    node.setAttribute('fill','#f0883e');
+    node.setAttribute('stroke','#f0883e');
+    const label = document.querySelectorAll('.dfs-label');
+    label.forEach(l => { if(l.textContent===v) l.setAttribute('fill','#0d1117'); });
+
+    document.getElementById('dfsStatus').textContent = `Pilha: [${stack.join(', ')}] | Visitados: ${order.join(' → ')}`;
+
+    // Color edges
+    if (order.length > 1) {
+      const prev = order[order.length-2];
+      document.querySelectorAll('.dfs-edge').forEach(e => {
+        const f = e.dataset.from, t = e.dataset.to;
+        if ((f===prev && t===v)||(f===v && t===prev)) {
+          e.setAttribute('stroke','#f0883e');
+        }
+      });
+    }
+
+    // Push neighbors (reverse for correct DFS order)
+    const neighbors = dfsGraph[v].slice().reverse();
+    for (const n of neighbors) {
+      if (!visited.has(n)) stack.push(n);
+    }
+
+    await new Promise(r => setTimeout(r, 700));
+    await step();
+  }
+
+  await step();
+  if(dfsRunning) document.getElementById('dfsStatus').textContent = `✓ DFS completa: ${order.join(' → ')}`;
+}
+
+// ===== BFS ANIMATION =====
+const bfsGraph = { A:['B','C'], B:['A','D'], C:['A','D'], D:['B','C','E'], E:['D'] };
+let bfsRunning = false;
+
+function resetBFS() {
+  bfsRunning = false;
+  document.querySelectorAll('.bfs-node').forEach(n => { n.setAttribute('fill','#21262d'); n.setAttribute('stroke','#30363d'); });
+  document.querySelectorAll('.bfs-edge').forEach(e => e.setAttribute('stroke','#30363d'));
+  document.querySelectorAll('.bfs-label').forEach(l => l.setAttribute('fill','#8b949e'));
+  document.getElementById('bfsStatus').textContent = 'Clique em "Iniciar BFS" para visualizar o percurso';
+}
+
+async function runBFS() {
+  if (bfsRunning) return;
+  resetBFS();
+  bfsRunning = true;
+  const visited = new Set(['A']);
+  const queue = ['A'];
+  const order = [];
+
+  async function step() {
+    if (!queue.length || !bfsRunning) return;
+    const v = queue.shift();
+    order.push(v);
+
+    const node = document.querySelector(`.bfs-node[data-id="${v}"]`);
+    node.setAttribute('fill','#58a6ff');
+    node.setAttribute('stroke','#58a6ff');
+    document.querySelectorAll('.bfs-label').forEach(l => { if(l.textContent===v) l.setAttribute('fill','#0d1117'); });
+
+    document.getElementById('bfsStatus').textContent = `Fila: [${queue.join(', ')}] | Visitados: ${order.join(' → ')}`;
+
+    if (order.length > 1) {
+      document.querySelectorAll('.bfs-edge').forEach(e => {
+        const f = e.dataset.from, t = e.dataset.to;
+        if ((visited.has(f)&&visited.has(t))) {
+          e.setAttribute('stroke','#58a6ff');
+        }
+      });
+    }
+
+    for (const n of bfsGraph[v]) {
+      if (!visited.has(n)) {
+        visited.add(n);
+        queue.push(n);
+      }
+    }
+
+    await new Promise(r => setTimeout(r, 700));
+    await step();
+  }
+
+  await step();
+  if(bfsRunning) document.getElementById('bfsStatus').textContent = `✓ BFS completa: ${order.join(' → ')}`;
+}
+
+// ===== DIJKSTRA ANIMATION =====
+const djGraph = {
+  A: [['B',5],['C',3]],
+  B: [['A',5],['D',2]],
+  C: [['A',3],['D',1]],
+  D: [['B',2],['C',1],['E',4]],
+  E: [['D',4]]
+};
+let djRunning = false;
+
+function resetDijkstra() {
+  djRunning = false;
+  document.querySelectorAll('.dj-node').forEach(n => { n.setAttribute('fill','#21262d'); n.setAttribute('stroke','#30363d'); });
+  document.querySelectorAll('.dj-edge').forEach(e => e.setAttribute('stroke','#30363d'));
+  document.querySelectorAll('.dj-dist').forEach(d => { d.textContent = '∞'; d.setAttribute('fill','#3fb950'); });
+  document.getElementById('dijkstraStatus').textContent = 'Clique em "Iniciar Dijkstra" — origem: A';
+}
+
+async function runDijkstra() {
+  if (djRunning) return;
+  resetDijkstra();
+  djRunning = true;
+
+  const dist = { A: Infinity, B: Infinity, C: Infinity, D: Infinity, E: Infinity };
+  dist.A = 0;
+  const visited = new Set();
+  const order = [];
+
+  function updateDistLabel(v) {
+    const el = document.querySelector(`.dj-dist[data-id="${v}"]`);
+    el.textContent = dist[v] === Infinity ? '∞' : dist[v];
+  }
+
+  updateDistLabel('A');
+
+  async function step() {
+    if (!djRunning) return;
+    // Find min unvisited
+    let u = null, minD = Infinity;
+    for (const v in dist) {
+      if (!visited.has(v) && dist[v] < minD) { minD = dist[v]; u = v; }
+    }
+    if (u === null) return;
+
+    visited.add(u);
+    order.push(u);
+
+    const node = document.querySelector(`.dj-node[data-id="${u}"]`);
+    node.setAttribute('fill','#bc8cff');
+    node.setAttribute('stroke','#bc8cff');
+
+    document.getElementById('dijkstraStatus').textContent = `Visitando ${u} (dist=${dist[u]}) | Fechados: ${order.join(', ')}`;
+
+    // Relax edges
+    for (const [viz, peso] of djGraph[u]) {
+      if (!visited.has(viz)) {
+        const nova = dist[u] + peso;
+        if (nova < dist[viz]) {
+          dist[viz] = nova;
+          updateDistLabel(viz);
+          // Highlight edge
+          document.querySelectorAll('.dj-edge').forEach(e => {
+            const f = e.dataset.from, t = e.dataset.to;
+            if ((f===u && t===viz)||(f===viz && t===u)) {
+              e.setAttribute('stroke','#bc8cff');
+            }
+          });
+        }
+      }
+    }
+
+    await new Promise(r => setTimeout(r, 900));
+    await step();
+  }
+
+  await step();
+  if(djRunning) {
+    document.getElementById('dijkstraStatus').textContent = `✓ Dijkstra completo! A→E = ${dist.E} (caminho: A→C→D→E)`;
+    // Highlight shortest path
+    const pathEdges = [['A','C'],['C','D'],['D','E']];
+    document.querySelectorAll('.dj-edge').forEach(e => {
+      const f = e.dataset.from, t = e.dataset.to;
+      for (const [a,b] of pathEdges) {
+        if ((f===a&&t===b)||(f===b&&t===a)) {
+          e.setAttribute('stroke','#3fb950');
+          e.setAttribute('stroke-width','4');
+        }
+      }
+    });
+  }
+}
+
+// ===== INTRO GRAPH INTERACTIVITY =====
+(function() {
+  const introGraph = { A:['B','D'], B:['A','C','E'], C:['B','F'], D:['A','E'], E:['B','D','F'], F:['C','E'] };
+  const nodePositions = { A:[80,60], B:[220,40], C:[360,80], D:[80,170], E:[220,170], F:[360,170] };
+
+  const svg = document.querySelector('#introGraph svg');
+  if (!svg) return;
+
+  const circles = svg.querySelectorAll('circle');
+  circles.forEach(c => {
+    c.style.cursor = 'pointer';
+    c.addEventListener('click', function() {
+      // Reset all
+      circles.forEach(cc => { cc.setAttribute('fill','#f0883e'); cc.setAttribute('opacity','0.9'); });
+      svg.querySelectorAll('line').forEach(l => { l.setAttribute('stroke','#58a6ff'); l.setAttribute('opacity','0.6'); l.setAttribute('stroke-width','2'); });
+
+      // Find which node
+      const cx = parseFloat(c.getAttribute('cx'));
+      const cy = parseFloat(c.getAttribute('cy'));
+      let nodeId = null;
+      for (const [id, [x,y]] of Object.entries(nodePositions)) {
+        if (Math.abs(x - cx) < 5 && Math.abs(y - cy) < 5) { nodeId = id; break; }
+      }
+      if (!nodeId) return;
+
+      // Highlight this node
+      c.setAttribute('fill','#3fb950');
+
+      // Highlight neighbors
+      const neighbors = introGraph[nodeId];
+      const label = document.querySelector('#introGraph .vis-label');
+      label.textContent = `Vizinhos de ${nodeId}: [${neighbors.join(', ')}] — Grau: ${neighbors.length}`;
+
+      // Highlight neighbor nodes and edges
+      circles.forEach(cc => {
+        const ccx = parseFloat(cc.getAttribute('cx'));
+        const ccy = parseFloat(cc.getAttribute('cy'));
+        for (const nId of neighbors) {
+          const [nx,ny] = nodePositions[nId];
+          if (Math.abs(nx - ccx) < 5 && Math.abs(ny - ccy) < 5) {
+            cc.setAttribute('fill','#58a6ff');
+          }
+        }
+      });
+
+      svg.querySelectorAll('line').forEach(l => {
+        const x1 = parseFloat(l.getAttribute('x1')), y1 = parseFloat(l.getAttribute('y1'));
+        const x2 = parseFloat(l.getAttribute('x2')), y2 = parseFloat(l.getAttribute('y2'));
+        // Check if edge connects nodeId to a neighbor
+        let connects = false;
+        const [px, py] = nodePositions[nodeId];
+        for (const nId of neighbors) {
+          const [nx, ny] = nodePositions[nId];
+          if ((Math.abs(x1-px)<5 && Math.abs(y1-py)<5 && Math.abs(x2-nx)<5 && Math.abs(y2-ny)<5) ||
+              (Math.abs(x2-px)<5 && Math.abs(y2-py)<5 && Math.abs(x1-nx)<5 && Math.abs(y1-ny)<5)) {
+            connects = true; break;
+          }
+        }
+        if (connects) {
+          l.setAttribute('stroke','#3fb950');
+          l.setAttribute('opacity','1');
+          l.setAttribute('stroke-width','3');
+        } else {
+          l.setAttribute('opacity','0.15');
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
